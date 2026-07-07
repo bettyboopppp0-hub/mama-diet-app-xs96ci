@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>ママダイエット手帳</title>
+<meta name="description" content="産後ママのための、がんばりすぎないダイエット記録アプリ。体重・食事・気分を1分で記録。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ママ手帳">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --pink:#f8b7cd; --pink-dark:#e88aab; --pink-pale:#fdeef4; --pink-line:#f6d7e3;
+  --text:#5c4a52; --text-light:#a08e97; --white:#ffffff; --bg:#fbf7f8;
+  --mint:#bfe6d8; --lavender:#dcd0f0; --cream:#fdf3dc;
+  --radius:18px; --shadow:0 2px 12px rgba(232,138,171,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+  background:var(--bg); color:var(--text); font-size:15px; line-height:1.6;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+header{
+  background:var(--white); padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
+  text-align:center; border-bottom:1px solid var(--pink-line);
+  position:sticky; top:0; z-index:10;
+}
+header h1{font-size:17px; color:var(--pink-dark); letter-spacing:.05em}
+header .date{font-size:12px; color:var(--text-light)}
+main{max-width:520px; margin:0 auto; padding:16px}
+.card{background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:14px}
+.card h2{font-size:14px; color:var(--pink-dark); margin-bottom:10px; display:flex; align-items:center; gap:6px}
+.tab-page{display:none}
+.tab-page.active{display:block; animation:fadein .25s}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ほめメッセージ */
+.praise{
+  background:linear-gradient(135deg,#fdeef4,#fdf3dc); border-radius:var(--radius);
+  padding:16px 18px; margin-bottom:14px; text-align:center; box-shadow:var(--shadow);
+}
+.praise .streak{font-size:13px; color:var(--pink-dark); font-weight:bold; margin-bottom:4px}
+.praise .msg{font-size:14px}
+
+/* 体重入力 */
+.weight-row{display:flex; align-items:center; gap:10px}
+.weight-row input{
+  flex:1; font-size:28px; text-align:center; border:2px solid var(--pink-line);
+  border-radius:14px; padding:8px; color:var(--text); background:var(--pink-pale); font-weight:bold;
+}
+.weight-row input:focus{outline:none; border-color:var(--pink)}
+.weight-row .unit{font-size:16px; color:var(--text-light)}
+.weight-diff{font-size:12px; color:var(--text-light); margin-top:8px; text-align:center}
+.weight-diff b{color:var(--pink-dark)}
+
+/* 気分 */
+.mood-row{display:flex; justify-content:space-between; gap:6px}
+.mood-btn{
+  flex:1; font-size:26px; padding:8px 0; background:var(--pink-pale); border:2px solid transparent;
+  border-radius:14px; cursor:pointer; filter:grayscale(60%); transition:.15s;
+}
+.mood-btn.on{filter:none; border-color:var(--pink); background:#fff; transform:scale(1.08)}
+
+/* 水分 */
+.water-row{display:flex; align-items:center; gap:10px; justify-content:center}
+.water-row button{
+  width:44px; height:44px; font-size:22px; border:none; border-radius:50%;
+  background:var(--pink-pale); color:var(--pink-dark); cursor:pointer; font-weight:bold;
+}
+.water-cups{font-size:22px; letter-spacing:2px; min-width:100px; text-align:center}
+.water-note{text-align:center; font-size:11px; color:var(--text-light); margin-top:6px}
+
+/* チェックリスト */
+.check-item{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px;
+  background:var(--pink-pale); margin-bottom:8px; cursor:pointer; user-select:none;
+}
+.check-item .box{
+  width:26px; height:26px; border-radius:8px; background:#fff; border:2px solid var(--pink-line);
+  display:flex; align-items:center; justify-content:center; font-size:16px; color:#fff; flex-shrink:0;
+}
+.check-item.on .box{background:var(--pink); border-color:var(--pink)}
+.check-item.on{background:#fff; box-shadow:inset 0 0 0 2px var(--pink-line)}
+
+/* 食事メモ */
+.meal-grid{display:grid; grid-template-columns:1fr; gap:8px}
+.meal-grid label{font-size:12px; color:var(--text-light)}
+.meal-grid textarea, .meal-grid input{
+  width:100%; border:1.5px solid var(--pink-line); border-radius:12px; padding:8px 10px;
+  font-size:14px; font-family:inherit; background:#fff; color:var(--text); resize:none;
+}
+.meal-grid textarea:focus, .meal-grid input:focus{outline:none; border-color:var(--pink)}
+
+.save-btn{
+  width:100%; padding:15px; font-size:16px; font-weight:bold; color:#fff;
+  background:linear-gradient(135deg,var(--pink),var(--pink-dark)); border:none; border-radius:16px;
+  cursor:pointer; box-shadow:0 4px 14px rgba(232,138,171,.35); font-family:inherit;
+}
+.save-btn:active{transform:scale(.98)}
+.saved-toast{
+  position:fixed; left:50%; bottom:100px; transform:translateX(-50%);
+  background:var(--pink-dark); color:#fff; padding:10px 24px; border-radius:999px;
+  font-size:14px; opacity:0; pointer-events:none; transition:.3s; z-index:50; white-space:nowrap;
+}
+.saved-toast.show{opacity:1}
+
+/* グラフ */
+.range-btns{display:flex; gap:8px; margin-bottom:12px}
+.range-btns button{
+  flex:1; padding:8px; border:1.5px solid var(--pink-line); background:#fff; border-radius:999px;
+  font-size:13px; color:var(--text-light); cursor:pointer; font-family:inherit;
+}
+.range-btns button.on{background:var(--pink); border-color:var(--pink); color:#fff; font-weight:bold}
+canvas#chart{width:100%; height:240px}
+.stats-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px}
+.stat{background:var(--pink-pale); border-radius:14px; padding:10px; text-align:center}
+.stat .v{font-size:18px; font-weight:bold; color:var(--pink-dark)}
+.stat .l{font-size:11px; color:var(--text-light)}
+
+/* カレンダー */
+.cal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px}
+.cal-head button{
+  border:none; background:var(--pink-pale); color:var(--pink-dark); width:36px; height:36px;
+  border-radius:50%; font-size:16px; cursor:pointer;
+}
+.cal-head .ym{font-weight:bold; font-size:15px}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center}
+.cal-grid .dow{font-size:11px; color:var(--text-light); padding:4px 0}
+.cal-cell{
+  aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border-radius:12px; font-size:12px; position:relative; background:transparent;
+}
+.cal-cell.rec{background:var(--pink-pale)}
+.cal-cell .stamp{font-size:13px; line-height:1}
+.cal-cell.today{box-shadow:inset 0 0 0 2px var(--pink)}
+.cal-detail{margin-top:12px; font-size:13px; background:var(--pink-pale); border-radius:14px; padding:12px; display:none}
+.cal-detail.show{display:block}
+
+/* 設定 */
+.set-row{margin-bottom:12px}
+.set-row label{font-size:12px; color:var(--text-light); display:block; margin-bottom:4px}
+.set-row input{
+  width:100%; border:1.5px solid var(--pink-line); border-radius:12px; padding:10px;
+  font-size:15px; font-family:inherit; color:var(--text);
+}
+.sub-btn{
+  width:100%; padding:12px; font-size:14px; border:1.5px solid var(--pink); color:var(--pink-dark);
+  background:#fff; border-radius:14px; cursor:pointer; font-family:inherit; margin-bottom:8px; font-weight:bold;
+}
+.note{font-size:11px; color:var(--text-light); margin-top:6px}
+
+/* インストール案内 */
+.install-guide{font-size:13px}
+.install-guide h3{font-size:13px; color:var(--pink-dark); margin:10px 0 4px}
+.install-guide ol{padding-left:20px}
+.badge{display:inline-block; background:var(--pink-pale); color:var(--pink-dark); border-radius:999px; padding:1px 10px; font-size:11px}
+
+/* タブバー */
+nav{
+  position:fixed; bottom:0; left:0; right:0; background:var(--white);
+  border-top:1px solid var(--pink-line); display:flex; z-index:20;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+  flex:1; padding:9px 0 7px; border:none; background:none; cursor:pointer;
+  font-size:10px; color:var(--text-light); font-family:inherit;
+}
+nav button .ic{display:block; font-size:21px; margin-bottom:1px; filter:grayscale(80%); opacity:.55}
+nav button.on{color:var(--pink-dark); font-weight:bold}
+nav button.on .ic{filter:none; opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌸 ママダイエット手帳</h1>
+  <div class="date" id="todayDate"></div>
+</header>
+
+<main>
+  <!-- ===== 今日 ===== -->
+  <section id="page-today" class="tab-page active">
+    <div class="praise">
+      <div class="streak" id="streakText">今日からスタート！</div>
+      <div class="msg" id="praiseMsg">1分だけ、じぶんの時間にしましょ♪</div>
+    </div>
+
+    <div class="card">
+      <h2>⚖️ 今日の体重</h2>
+      <div class="weight-row">
+        <input type="number" id="weightInput" inputmode="decimal" step="0.1" placeholder="--.-">
+        <span class="unit">kg</span>
+      </div>
+      <div class="weight-diff" id="weightDiff">記録すると前日との変化が出ます</div>
+    </div>
+
+    <div class="card">
+      <h2>😊 今日の気分</h2>
+      <div class="mood-row" id="moodRow">
+        <button class="mood-btn" data-mood="😊">😊</button>
+        <button class="mood-btn" data-mood="😌">😌</button>
+        <button class="mood-btn" data-mood="😐">😐</button>
+        <button class="mood-btn" data-mood="😢">😢</button>
+        <button class="mood-btn" data-mood="😴">😴</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💧 水分（コップ1杯＝約200ml）</h2>
+      <div class="water-row">
+        <button id="waterMinus">−</button>
+        <div class="water-cups" id="waterCups">🥛 0杯</div>
+        <button id="waterPlus">＋</button>
+      </div>
+      <div class="water-note">母乳育児中はとくにこまめに♪ 目安は1日8杯</div>
+    </div>
+
+    <div class="card">
+      <h2>🏃‍♀️ 今日できたこと（タップでチェック）</h2>
+      <div class="check-item" data-key="walk"><div class="box">✓</div>ベビーカーおさんぽ・歩いた</div>
+      <div class="check-item" data-key="stretch"><div class="box">✓</div>ストレッチ・ながら運動した</div>
+      <div class="check-item" data-key="snack"><div class="box">✓</div>間食をがまん or ヘルシーにした</div>
+      <div class="check-item" data-key="sleep"><div class="box">✓</div>子どもと一緒に早めに休めた</div>
+    </div>
+
+    <div class="card">
+      <h2>🍽️ 食事メモ（かんたんでOK）</h2>
+      <div class="meal-grid">
+        <label>朝ごはん</label><input type="text" id="mealMorning" placeholder="例：おにぎり、みそ汁">
+        <label>昼ごはん</label><input type="text" id="mealLunch" placeholder="例：うどん">
+        <label>夜ごはん</label><input type="text" id="mealDinner" placeholder="例：鶏むね、サラダ">
+        <label>間食・ひとことメモ</label><textarea id="mealMemo" rows="2" placeholder="例：夜泣きで寝不足…でもがんばった！"></textarea>
+      </div>
+    </div>
+
+    <button class="save-btn" id="saveBtn">💕 今日の記録を保存する</button>
+  </section>
+
+  <!-- ===== グラフ ===== -->
+  <section id="page-graph" class="tab-page">
+    <div class="card">
+      <h2>📈 体重の変化</h2>
+      <div class="range-btns">
+        <button data-range="7" class="on">1週間</button>
+        <button data-range="30">1ヶ月</button>
+        <button data-range="0">ぜんぶ</button>
+      </div>
+      <canvas id="chart"></canvas>
+      <div class="stats-grid">
+        <div class="stat"><div class="v" id="statNow">--</div><div class="l">いまの体重</div></div>
+        <div class="stat"><div class="v" id="statDiff">--</div><div class="l">開始から</div></div>
+        <div class="stat"><div class="v" id="statGoal">--</div><div class="l">目標まで</div></div>
+      </div>
+      <div class="note">※ 産後は体重が上下しやすい時期。1日の増減より「1週間のながれ」を見ましょう🌷</div>
+    </div>
+  </section>
+
+  <!-- ===== カレンダー ===== -->
+  <section id="page-cal" class="tab-page">
+    <div class="card">
+      <div class="cal-head">
+        <button id="calPrev">◀</button>
+        <div class="ym" id="calYm"></div>
+        <button id="calNext">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-detail" id="calDetail"></div>
+      <div class="note">記録した日に 💗 がつきます。日付をタップすると記録が見られます。</div>
+    </div>
+  </section>
+
+  <!-- ===== 設定 ===== -->
+  <section id="page-set" class="tab-page">
+    <div class="card">
+      <h2>🎯 目標の設定</h2>
+      <div class="set-row"><label>スタート時の体重（kg）</label><input type="number" id="setStart" inputmode="decimal" step="0.1" placeholder="例：58.0"></div>
+      <div class="set-row"><label>目標の体重（kg）</label><input type="number" id="setGoal" inputmode="decimal" step="0.1" placeholder="例：50.0"></div>
+      <div class="set-row"><label>お名前（ニックネーム）</label><input type="text" id="setName" placeholder="例：まいまい"></div>
+      <button class="sub-btn" id="setSaveBtn">保存する</button>
+    </div>
+
+    <div class="card">
+      <h2>📲 スマホのアプリにする方法</h2>
+      <div class="install-guide">
+        <p>このページは「ホーム画面に追加」すると、ふつうのアプリと同じように使えます✨（無料）</p>
+        <h3><span class="badge">iPhone</span> Safariで開いて…</h3>
+        <ol>
+          <li>下の <b>共有ボタン（□に↑）</b> をタップ</li>
+          <li><b>「ホーム画面に追加」</b> をタップ</li>
+          <li>右上の「追加」をタップ → 完成！</li>
+        </ol>
+        <h3><span class="badge">Android</span> Chromeで開いて…</h3>
+        <ol>
+          <li>右上の <b>「︙」メニュー</b> をタップ</li>
+          <li><b>「ホーム画面に追加」または「アプリをインストール」</b> をタップ → 完成！</li>
+        </ol>
+        <p class="note">※ LINEやインスタの中のブラウザで開いている場合は、いちど「Safari／Chromeで開く」を選んでから行ってください。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💾 データのバックアップ</h2>
+      <button class="sub-btn" id="exportBtn">データを書き出す（保存）</button>
+      <button class="sub-btn" id="importBtn">データを読み込む（復元）</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+      <div class="note">記録はぜんぶこのスマホの中だけに保存されます（外に送信されません）。機種変更のまえに「書き出す」でバックアップしてね。</div>
+    </div>
+
+    <div class="card">
+      <div class="note" style="text-align:center">ママダイエット手帳 v1.0<br>がんばりすぎない、が いちばん続く🌸</div>
+    </div>
+  </section>
+</main>
+
+<div class="saved-toast" id="toast">保存しました 💕</div>
+
+<nav>
+  <button data-page="today" class="on"><span class="ic">🏠</span>きょう</button>
+  <button data-page="graph"><span class="ic">📈</span>グラフ</button>
+  <button data-page="cal"><span class="ic">📅</span>カレンダー</button>
+  <button data-page="set"><span class="ic">⚙️</span>設定</button>
+</nav>
+
+<script>
+// ========== データ ==========
+const KEY_REC = "mdt_records";   // { "YYYY-MM-DD": {w, mood, water, checks:{}, meals:{}, memo} }
+const KEY_SET = "mdt_settings";  // { start, goal, name }
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch(e){ return {}; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let records = load(KEY_REC);
+let settings = load(KEY_SET);
+
+const pad = n => String(n).padStart(2, "0");
+const dstr = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+const today = dstr(new Date());
+
+// ========== 今日の日付表示 ==========
+const dows = ["日","月","火","水","木","金","土"];
+const now = new Date();
+document.getElementById("todayDate").textContent =
+  now.getFullYear() + "年" + (now.getMonth()+1) + "月" + now.getDate() + "日（" + dows[now.getDay()] + "）";
+
+// ========== 継続日数＆ほめメッセージ ==========
+function streakCount(){
+  let c = 0; const d = new Date();
+  if(!records[dstr(d)]) d.setDate(d.getDate()-1); // 今日まだ未記録なら昨日から数える
+  while(records[dstr(d)]){ c++; d.setDate(d.getDate()-1); }
+  return c;
+}
+const praises = [
+  "記録できただけで、今日は花マル💮",
+  "育児しながらのダイエット、それだけですごい！",
+  "小さな一歩の積み重ねが、いちばんの近道🌷",
+  "昨日のじぶんより、ちょっとだけ前へ♪",
+  "がんばりすぎないで。続けることがいちばん✨",
+  "ママの笑顔が、家族のいちばんの栄養です😊",
+  "体重は毎日変わるもの。気にしすぎないでOK！",
+  "今日も自分を大切にできたね💕",
+];
+function renderPraise(){
+  const s = streakCount();
+  const name = settings.name ? settings.name + "さん、" : "";
+  document.getElementById("streakText").textContent =
+    s > 0 ? name + "記録 " + s + "日目！" : name + "今日からスタート！";
+  document.getElementById("praiseMsg").textContent = praises[(s + now.getDate()) % praises.length];
+}
+
+// ========== 今日ページの状態 ==========
+let cur = records[today] ? JSON.parse(JSON.stringify(records[today])) : { checks:{}, meals:{} };
+cur.checks = cur.checks || {}; cur.meals = cur.meals || {};
+
+function renderToday(){
+  document.getElementById("weightInput").value = cur.w || "";
+  renderDiff();
+  document.querySelectorAll(".mood-btn").forEach(b => b.classList.toggle("on", b.dataset.mood === cur.mood));
+  document.getElementById("waterCups").textContent = "🥛 " + (cur.water||0) + "杯";
+  document.querySelectorAll(".check-item").forEach(el => el.classList.toggle("on", !!cur.checks[el.dataset.key]));
+  document.getElementById("mealMorning").value = cur.meals.m || "";
+  document.getElementById("mealLunch").value = cur.meals.l || "";
+  document.getElementById("mealDinner").value = cur.meals.d || "";
+  document.getElementById("mealMemo").value = cur.memo || "";
+}
+function renderDiff(){
+  const el = document.getElementById("weightDiff");
+  const w = parseFloat(document.getElementById("weightInput").value);
+  if(!w){ el.textContent = "記録すると前日との変化が出ます"; return; }
+  // 直近の過去記録を探す
+  const d = new Date(); let prev = null;
+  for(let i=1; i<=60; i++){ d.setDate(d.getDate()-1); const r = records[dstr(d)]; if(r && r.w){ prev = r.w; break; } }
+  if(prev == null){ el.textContent = "きょうが最初の記録です🌸"; return; }
+  const diff = Math.round((w - prev)*10)/10;
+  el.innerHTML = diff === 0 ? "前回とおなじ（キープ！）"
+    : diff < 0 ? "前回から <b>" + diff + " kg</b> 🎉"
+    : "前回から <b>+" + diff + " kg</b>（気にしすぎないでOK）";
+}
+
+document.getElementById("weightInput").addEventListener("input", renderDiff);
+document.getElementById("moodRow").addEventListener("click", e => {
+  const b = e.target.closest(".mood-btn"); if(!b) return;
+  cur.mood = (cur.mood === b.dataset.mood) ? null : b.dataset.mood; renderToday();
+});
+document.getElementById("waterPlus").onclick = () => { cur.water = Math.min((cur.water||0)+1, 20); renderToday(); };
+document.getElementById("waterMinus").onclick = () => { cur.water = Math.max((cur.water||0)-1, 0); renderToday(); };
+document.querySelectorAll(".check-item").forEach(el => el.onclick = () => {
+  cur.checks[el.dataset.key] = !cur.checks[el.dataset.key]; renderToday();
+});
+
+document.getElementById("saveBtn").onclick = () => {
+  const w = parseFloat(document.getElementById("weightInput").value);
+  cur.w = w || null;
+  cur.meals = {
+    m: document.getElementById("mealMorning").value.trim(),
+    l: document.getElementById("mealLunch").value.trim(),
+    d: document.getElementById("mealDinner").value.trim(),
+  };
+  cur.memo = document.getElementById("mealMemo").value.trim();
+  records[today] = cur;
+  save(KEY_REC, records);
+  // 初回体重をスタート体重に自動セット
+  if(!settings.start && cur.w){ settings.start = cur.w; save(KEY_SET, settings); loadSettingsForm(); }
+  renderPraise(); renderCal(); renderChart();
+  const t = document.getElementById("toast");
+  t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800);
+};
+
+// ========== タブ切り替え ==========
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page-" + b.dataset.page).classList.add("active");
+  if(b.dataset.page === "graph") renderChart();
+  if(b.dataset.page === "cal") renderCal();
+});
+
+// ========== グラフ ==========
+let range = 7;
+document.querySelectorAll(".range-btns button").forEach(b => b.onclick = () => {
+  range = parseInt(b.dataset.range);
+  document.querySelectorAll(".range-btns button").forEach(x => x.classList.toggle("on", x === b));
+  renderChart();
+});
+function weightSeries(){
+  return Object.keys(records).filter(k => records[k].w).sort()
+    .map(k => ({ date:k, w:records[k].w }));
+}
+function renderChart(){
+  const cv = document.getElementById("chart");
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 300, H = 240;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H);
+
+  let data = weightSeries();
+  if(range > 0){
+    const lim = new Date(); lim.setDate(lim.getDate()-range);
+    const ls = dstr(lim);
+    data = data.filter(p => p.date >= ls);
+  }
+  // 統計
+  const all = weightSeries();
+  const nw = all.length ? all[all.length-1].w : null;
+  document.getElementById("statNow").textContent = nw ? nw.toFixed(1)+"kg" : "--";
+  const st = settings.start || (all.length ? all[0].w : null);
+  document.getElementById("statDiff").textContent = (nw && st) ? ((nw-st<=0?"":"+") + (Math.round((nw-st)*10)/10) + "kg") : "--";
+  document.getElementById("statGoal").textContent = (nw && settings.goal)
+    ? (nw - settings.goal <= 0 ? "達成🎉" : "あと" + (Math.round((nw-settings.goal)*10)/10) + "kg") : "--";
+
+  ctx.font = "11px sans-serif"; ctx.fillStyle = "#a08e97";
+  if(data.length < 2){
+    ctx.textAlign = "center";
+    ctx.fillText("体重を2日以上記録するとグラフが出ます🌸", W/2, H/2);
+    return;
+  }
+  const pad2 = {l:38, r:12, t:16, b:26};
+  let mn = Math.min(...data.map(p=>p.w)), mx = Math.max(...data.map(p=>p.w));
+  if(settings.goal){ mn = Math.min(mn, settings.goal); mx = Math.max(mx, settings.goal); }
+  const m = Math.max((mx-mn)*0.15, 0.5); mn -= m; mx += m;
+  const X = i => pad2.l + (W-pad2.l-pad2.r) * (data.length===1?0.5:i/(data.length-1));
+  const Y = w => pad2.t + (H-pad2.t-pad2.b) * (1-(w-mn)/(mx-mn));
+
+  // 横線＋目盛り
+  ctx.textAlign = "right";
+  for(let i=0;i<=4;i++){
+    const w = mn + (mx-mn)*i/4, y = Y(w);
+    ctx.strokeStyle = "#f6d7e3"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad2.l, y); ctx.lineTo(W-pad2.r, y); ctx.stroke();
+    ctx.fillText(w.toFixed(1), pad2.l-6, y+4);
+  }
+  // 目標線
+  if(settings.goal){
+    const y = Y(settings.goal);
+    ctx.strokeStyle = "#bfe6d8"; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(pad2.l, y); ctx.lineTo(W-pad2.r, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#6db99c"; ctx.textAlign = "left";
+    ctx.fillText("🎯目標", pad2.l+2, y-5);
+  }
+  // 折れ線（塗り）
+  ctx.beginPath();
+  data.forEach((p,i) => i ? ctx.lineTo(X(i),Y(p.w)) : ctx.moveTo(X(i),Y(p.w)));
+  ctx.strokeStyle = "#e88aab"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.lineTo(X(data.length-1), H-pad2.b); ctx.lineTo(X(0), H-pad2.b); ctx.closePath();
+  const g = ctx.createLinearGradient(0,pad2.t,0,H-pad2.b);
+  g.addColorStop(0,"rgba(248,183,205,.35)"); g.addColorStop(1,"rgba(248,183,205,0)");
+  ctx.fillStyle = g; ctx.fill();
+  // 点
+  data.forEach((p,i) => {
+    ctx.beginPath(); ctx.arc(X(i),Y(p.w),3.5,0,7);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.strokeStyle = "#e88aab"; ctx.lineWidth = 2; ctx.stroke();
+  });
+  // 日付ラベル（最初と最後）
+  ctx.fillStyle = "#a08e97"; ctx.textAlign = "left";
+  const lbl = s => parseInt(s.slice(5,7)) + "/" + parseInt(s.slice(8,10));
+  ctx.fillText(lbl(data[0].date), pad2.l, H-8);
+  ctx.textAlign = "right";
+  ctx.fillText(lbl(data[data.length-1].date), W-pad2.r, H-8);
+}
+
+// ========== カレンダー ==========
+let calY = now.getFullYear(), calM = now.getMonth();
+document.getElementById("calPrev").onclick = () => { calM--; if(calM<0){calM=11;calY--;} renderCal(); };
+document.getElementById("calNext").onclick = () => { calM++; if(calM>11){calM=0;calY++;} renderCal(); };
+function renderCal(){
+  document.getElementById("calYm").textContent = calY + "年 " + (calM+1) + "月";
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = dows.map(d => '<div class="dow">'+d+'</div>').join("");
+  const first = new Date(calY, calM, 1).getDay();
+  const days = new Date(calY, calM+1, 0).getDate();
+  for(let i=0;i<first;i++) grid.innerHTML += "<div></div>";
+  for(let d=1; d<=days; d++){
+    const key = calY + "-" + pad(calM+1) + "-" + pad(d);
+    const r = records[key];
+    grid.innerHTML += '<div class="cal-cell'+(r?" rec":"")+(key===today?" today":"")+'" data-key="'+key+'">'
+      + d + (r ? '<span class="stamp">'+(r.mood||"💗")+'</span>' : "") + '</div>';
+  }
+  grid.querySelectorAll(".cal-cell").forEach(c => c.onclick = () => showCalDetail(c.dataset.key));
+  document.getElementById("calDetail").classList.remove("show");
+}
+function showCalDetail(key){
+  const r = records[key]; const el = document.getElementById("calDetail");
+  if(!r){ el.classList.remove("show"); return; }
+  const parts = [];
+  if(r.w) parts.push("⚖️ " + r.w + "kg");
+  if(r.mood) parts.push("気分 " + r.mood);
+  if(r.water) parts.push("💧 " + r.water + "杯");
+  const done = Object.keys(r.checks||{}).filter(k=>r.checks[k]).length;
+  if(done) parts.push("✅ できたこと " + done + "個");
+  const meals = [r.meals&&r.meals.m, r.meals&&r.meals.l, r.meals&&r.meals.d].filter(Boolean).join(" / ");
+  el.innerHTML = "<b>" + parseInt(key.slice(5,7)) + "月" + parseInt(key.slice(8,10)) + "日</b><br>"
+    + parts.join("　") + (meals ? "<br>🍽️ " + meals : "") + (r.memo ? "<br>📝 " + r.memo : "");
+  el.classList.add("show");
+}
+
+// ========== 設定 ==========
+function loadSettingsForm(){
+  document.getElementById("setStart").value = settings.start || "";
+  document.getElementById("setGoal").value = settings.goal || "";
+  document.getElementById("setName").value = settings.name || "";
+}
+document.getElementById("setSaveBtn").onclick = () => {
+  settings.start = parseFloat(document.getElementById("setStart").value) || null;
+  settings.goal = parseFloat(document.getElementById("setGoal").value) || null;
+  settings.name = document.getElementById("setName").value.trim();
+  save(KEY_SET, settings);
+  renderPraise();
+  const t = document.getElementById("toast");
+  t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800);
+};
+
+// ========== バックアップ ==========
+document.getElementById("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify({records, settings}, null, 1)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "mama-diet-backup-" + today + ".json";
+  a.click();
+};
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!d.records) throw 0;
+      records = d.records; settings = d.settings || {};
+      save(KEY_REC, records); save(KEY_SET, settings);
+      cur = records[today] || {checks:{},meals:{}}; cur.checks=cur.checks||{}; cur.meals=cur.meals||{};
+      renderToday(); renderPraise(); renderCal(); renderChart(); loadSettingsForm();
+      alert("復元できました🌸");
+    }catch(err){ alert("このファイルは読み込めませんでした。バックアップで書き出したファイルを選んでください。"); }
+  };
+  r.readAsText(f);
+};
+
+// ========== 初期化 ==========
+renderToday(); renderPraise(); renderCal(); loadSettingsForm();
+
+// ========== PWA ==========
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
