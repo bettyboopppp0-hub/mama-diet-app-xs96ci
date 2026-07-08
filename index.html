@@ -20,11 +20,12 @@
   --radius:18px; --shadow:0 2px 12px rgba(232,138,171,.12);
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html{height:100%}
+body{min-height:100%}
 body{
   font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
   background:var(--bg); color:var(--text); font-size:15px; line-height:1.6;
-  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+  padding-bottom:calc(110px + env(safe-area-inset-bottom)); /* タブバーに隠れないよう余白を確保 */
 }
 header{
   background:var(--white); padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
@@ -51,9 +52,11 @@ main{max-width:520px; margin:0 auto; padding:16px}
 /* 体重入力 */
 .weight-row{display:flex; align-items:center; gap:10px}
 .weight-row input{
-  flex:1; font-size:28px; text-align:center; border:2px solid var(--pink-line);
-  border-radius:14px; padding:8px; color:var(--text); background:var(--pink-pale); font-weight:bold;
+  flex:1; max-width:150px; margin:0 auto; font-size:20px; text-align:center;
+  border:2px solid var(--pink-line); border-radius:12px; padding:6px 8px;
+  color:var(--text); background:var(--pink-pale); font-weight:bold;
 }
+.weight-row{justify-content:center}
 .weight-row input:focus{outline:none; border-color:var(--pink)}
 .weight-row .unit{font-size:16px; color:var(--text-light)}
 .weight-diff{font-size:12px; color:var(--text-light); margin-top:8px; text-align:center}
